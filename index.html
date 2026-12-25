@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI CrowdSense</title>
+<style>
+body{margin:0;padding:16px;font:16px system-ui,sans-serif;background:#eef1f4;color:#17212b}
+main{display:grid;grid-template-columns:2fr 1fr;gap:16px}@media(max-width:800px){main{grid-template-columns:1fr}}
+img{width:100%;background:#000}
+.zones{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px}
+.z{padding:12px;color:#fff}.Low{background:#2f7d46}.Moderate{background:#8a6100}.High{background:#b3261e}
+b.big{font-size:3rem;display:block}li{margin-bottom:6px}
+</style>
+<h1>AI CrowdSense</h1><p id="status">Connecting</p>
+<main><section><img src="/video" alt="Camera feed with detected people"><div class="zones" id="zones"></div></section>
+<aside><div>People in view<b class="big" id="total">0</b></div>
+<p id="forecast"></p><p id="ms"></p><h2>Alerts</h2><ul id="alerts"></ul>
+<a href="/history.csv" download>Download history</a></aside></main>
+<script>
+const $=id=>document.getElementById(id);
+async function tick(){
+  try{
+    const s=await (await fetch('/stats')).json();
+    $('status').textContent=s.status;
+    $('total').textContent=s.total??0;
+    $('forecast').textContent=s.forecast==null?'Forecast: collecting data':'Trend estimate in 30 s: '+s.forecast+' people';
+    $('ms').textContent=s.ms?'AI time per processed frame: '+s.ms+' ms':'';
+    $('zones').innerHTML=s.zones.map(z=>`<div class="z ${z.level}">${z.name}: ${z.level}<br>${z.people} people, ${z.density}/m²</div>`).join('');
+    $('alerts').innerHTML=s.alerts.length?s.alerts.map(a=>`<li>${a}</li>`).join(''):'<li>No alerts yet</li>';
+  }catch{$('status').textContent='Server stopped. Run app.py again.'}
+  setTimeout(tick,1000);
+}
+tick();
+</script>
